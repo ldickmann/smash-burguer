@@ -51,8 +51,12 @@ corepack yarn@3.8.7 preview --port 4173 --strictPort   # http://localhost:4173/s
   - `globals` fornece o `globals.browser` do `eslint.config.js`, que o `eslint-plugin-vue` deixou de declarar na v10.
 - **Vitest:** `vitest` e `@vitest/coverage-v8` andam sempre na mesma versão.
 - **`.yarnrc.yml`:** um `packageExtensions` declara o peer `vue` que falta no `vite-plugin-vue-devtools`.
-- **`resolutions`:** só pisos dentro da faixa que os pacotes pedem (hoje, só o `rollup`). Forçar outro major, como o `tar` 6 que existia, bloqueia as correções de segurança.
-- **Advisories que ficaram (nov/2026):** 3 moderate, de `glob` 13 e `minimatch` 10, que só o `js-beautify` 2, o `editorconfig` 3 e o `cacache` 20 puxam (ferramentas de desenvolvimento). Saem quando eles aceitarem o `glob` 14 e o `minimatch` 11; não force por `resolutions`.
+- **`resolutions`:** só pisos dentro da faixa que os pacotes pedem (o `rollup`). Forçar um major **mais antigo**, como o `tar` 6 que existia, bloqueia as correções de segurança.
+  - **Exceção (dez/2026):** o major corrigido, escopado no pai, para código que o projeto não executa:
+    - `node-gyp/tar` ^8: o `node-gyp` só entra no lock pelos scripts do `fsevents`, do `@parcel/watcher` e do `node-addon-api`, e nenhum deles compila no install. Se ele rodar um dia, o download de headers dele quebra, porque o `extract()` do `tar` 8 virou Promise;
+    - `js-beautify/glob` e `cacache/glob` ^14 e `editorconfig/minimatch` ^11: código da CLI do `js-beautify` e do `cacache` (que só o `node-gyp` usa).
+  - Cada exceção sai quando o pai aceitar o major. Para conferir, rode `npm view node-gyp@latest dependencies.tar`, `npm view js-beautify@latest dependencies` e `npm view editorconfig@3 dependencies.minimatch`; ao tirar uma, rode `corepack yarn@3.8.7 up -R <pai>`.
+- **Advisories (dez/2026):** o `lockfile-audit.py` e o `npm audit` não acham nada.
 - **Alertas do Dependabot:**
   - para conferir, rode `corepack yarn@3.8.7 npm audit --all --recursive` e também `python3 -I .claude/lockfile-audit.py`, porque o primeiro deixa passar versões fixadas por transitivas;
   - no script, a marca "versão não identificada" indica um advisory que ele não ligou a nenhuma versão do lockfile (a faixa não casou ou está num formato que ele não entende, como `^`, `~` ou hífen): confira à mão;
